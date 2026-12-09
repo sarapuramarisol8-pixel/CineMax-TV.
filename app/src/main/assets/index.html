@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -41,6 +42,12 @@ button{cursor:pointer;background:#e50914;color:white;border:0;border-radius:6px;
 
 <h2>📺 Series populares</h2>
 <div class="grid" id="series"></div>
+
+<h2>📺 Dibujitos clásicos</h2>
+<div class="grid" id="cartoons"></div>
+
+<h2>👑 Películas de Barbie</h2>
+<div class="grid" id="barbie"></div>
 </section>
 
 <div id="details">
@@ -85,6 +92,7 @@ function draw(id,items){
  <h3>${x.title||x.name||"Sin título"}</h3>
  <p>${(x.release_date||x.first_air_date||"").slice(0,4)}</p>
  <button onclick="showDetails(${x.id},'${x.media_type||(x.title?'movie':'tv')}')">Ver detalles</button>
+ <button onclick="whereToWatch('${encodeURIComponent(x.title||x.name||"")}')">Dónde verla</button>
  </div>`).join("");
 }
 
@@ -99,6 +107,29 @@ async function load(){
  draw("theaters",b.results);
  draw("newmovies",c.results);
  draw("series",d.results);
+
+ loadSpecialSections();
+}
+
+async function loadSpecialSections(){
+ const cartoonNames=["Popeye","Betty Boop","Tom and Jerry","Felix the Cat"];
+ const cartoonResults=await Promise.all(
+  cartoonNames.map(async name=>{
+   const d=await getData("/search/multi?query="+encodeURIComponent(name));
+   return d.results||[];
+  })
+ );
+ const cartoons=cartoonResults.flat();
+ const uniqueCartoons=[...new Map(cartoons.filter(x=>x.poster_path).map(x=>[x.id,x])).values()];
+ draw("cartoons",uniqueCartoons);
+
+ const b=await getData("/search/movie?query=Barbie");
+ draw("barbie",(b.results||[]).filter(x=>x.poster_path));
+}
+
+function whereToWatch(encodedTitle){
+ const url="https://www.justwatch.com/ar/buscar?q="+encodedTitle;
+ window.open(url,"_blank");
 }
 
 async function showDetails(id,type){
@@ -119,6 +150,7 @@ async function showDetails(id,type){
  <p>Información y póster proporcionados por TMDB.</p>
  <button onclick="openPlayer()">▶ Probar reproductor gratuito</button>
  <p>Este video es una muestra de prueba, no la película seleccionada.</p>
+ <button onclick="whereToWatch('${encodeURIComponent(data.title||data.name||"")}')">Dónde verla</button>
  `;
 }
 
@@ -150,9 +182,9 @@ document.getElementById("search").addEventListener("input",async e=>{
  document.getElementById("catalog").style.display="block";
  document.getElementById("details").style.display="none";
  draw("popular",data.results);
- document.getElementById("theaters").innerHTML="";
- document.getElementById("newmovies").innerHTML="";
- document.getElementById("series").innerHTML="";
+ ["theaters","newmovies","series","cartoons","barbie"].forEach(id=>{
+  document.getElementById(id).innerHTML="";
+ });
 });
 
 load();
