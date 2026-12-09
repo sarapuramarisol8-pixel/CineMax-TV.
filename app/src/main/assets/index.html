@@ -52,11 +52,10 @@ button{cursor:pointer;background:#e50914;color:white;border:0;border-radius:6px;
 <button onclick="closePlayer()">← Volver</button>
 <h2>🎬 Prueba del reproductor</h2>
 <video id="video" controls playsinline preload="metadata">
-<source src="https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4" type="video/mp4">
+<source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4">
 Tu dispositivo no puede reproducir este video.
 </video>
-<p>Big Buck Bunny — Blender Foundation.</p>
-<p>Licencia Creative Commons Atribución 3.0.</p>
+<p>Video de muestra gratuito.</p>
 </div>
 
 <script>
@@ -126,11 +125,14 @@ async function showDetails(id,type){
 function openPlayer(){
  document.getElementById("details").style.display="none";
  document.getElementById("player").style.display="block";
- document.getElementById("video").play().catch(()=>{});
+ const video=document.getElementById("video");
+ video.load();
+ video.play().catch(()=>{});
 }
 
 function closePlayer(){
- document.getElementById("video").pause();
+ const video=document.getElementById("video");
+ video.pause();
  document.getElementById("player").style.display="none";
  document.getElementById("details").style.display="block";
 }
