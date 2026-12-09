@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Preparar Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -25,6 +25,18 @@ jobs:
       - name: Extraer proyecto
         run: |
           unzip -q CineMaxTV_proyecto_GitHub.zip -d proyecto
+
+      - name: Corregir compatibilidad Java y Kotlin
+        run: |
+          cat >> proyecto/app/build.gradle <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
 
       - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -41,3 +53,4 @@ jobs:
         with:
           name: CineMax-TV-APK
           path: proyecto/app/build/outputs/apk/debug/*.apk
+
