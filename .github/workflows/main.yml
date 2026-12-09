@@ -30,6 +30,19 @@ jobs:
         run: |
           cp app/src/main/assets/index.html proyecto/app/src/main/assets/index.html
 
+      - name: Conectar TMDB
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path("proyecto/app/src/main/assets/index.html")
+          s = p.read_text()
+          s = s.replace("PEGAR_AQUI_TU_API_KEY_V3", os.environ["TMDB_API_KEY"])
+          p.write_text(s)
+          PY
+
       - name: Corregir compatibilidad Java y Kotlin
         run: |
           cat >> proyecto/app/build.gradle <<'EOF'
@@ -57,4 +70,3 @@ jobs:
         with:
           name: CineMax-TV-APK
           path: proyecto/app/build/outputs/apk/debug/*.apk
-
