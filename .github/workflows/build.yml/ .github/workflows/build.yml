@@ -1,4 +1,6 @@
+
 name: Crear APK CineMax TV
+
 on:
   workflow_dispatch:
 
@@ -24,4 +26,5 @@ jobs:
         with:
           name: CineMaxTV
           path: proyecto/app/build/outputs/apk/debug/app-debug.apk
+concurrency: 
 
