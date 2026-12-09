@@ -10,40 +10,35 @@ body{margin:0;background:#101014;color:white;font-family:Arial}
 header{padding:22px;background:#080808}
 .logo{color:#e50914;font-size:27px;font-weight:bold}
 input{width:92%;margin:16px 4%;padding:14px;border:0;border-radius:8px;background:#292929;color:white;font-size:16px}
-h2{margin:24px 15px 12px}
+h2{margin:22px 15px 12px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;padding:12px}
 .movie{background:#202027;border-radius:9px;overflow:hidden}
-.movie img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
+.movie img{width:100%;aspect-ratio:2/3;object-fit:cover}
 .movie h3{font-size:14px;margin:9px}
 .movie p{font-size:12px;color:#bbb;margin:9px}
-.movie button{margin:0 9px 12px;padding:9px;background:#e50914;color:white;border:0;border-radius:5px}
-#details{padding:18px;display:none}
-#details img{width:130px;border-radius:8px;float:left;margin-right:15px}
-#details button{background:#e50914;color:white;padding:10px;border:0;border-radius:6px}
-section{margin-bottom:25px}
+button{cursor:pointer;background:#e50914;color:white;border:0;border-radius:6px;padding:11px;margin:8px}
+#details,#player{display:none;padding:16px}
+#details img{width:130px;float:left;margin:0 15px 12px 0;border-radius:8px}
+#player video{width:100%;max-height:65vh;background:black}
+#player p{color:#ccc}
 </style>
 </head>
 <body>
+
 <header><div class="logo">CINEMAX TV 🎬</div></header>
 
-<input id="search" placeholder="Buscar películas y series..." />
+<input id="search" placeholder="Buscar películas y series...">
 
-<section>
+<section id="catalog">
 <h2>🔥 Películas populares</h2>
 <div class="grid" id="popular"></div>
-</section>
 
-<section>
 <h2>🎬 En cartelera</h2>
 <div class="grid" id="theaters"></div>
-</section>
 
-<section>
 <h2>✨ Estrenos recientes</h2>
 <div class="grid" id="newmovies"></div>
-</section>
 
-<section>
 <h2>📺 Series populares</h2>
 <div class="grid" id="series"></div>
 </section>
@@ -53,10 +48,21 @@ section{margin-bottom:25px}
 <div id="detailContent"></div>
 </div>
 
+<div id="player">
+<button onclick="closePlayer()">← Volver</button>
+<h2>🎬 Prueba del reproductor</h2>
+<video id="video" controls playsinline preload="metadata">
+<source src="https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4" type="video/mp4">
+Tu dispositivo no puede reproducir este video.
+</video>
+<p>Big Buck Bunny — Blender Foundation.</p>
+<p>Licencia Creative Commons Atribución 3.0.</p>
+</div>
+
 <script>
-const API_KEY = "PEGAR_AQUI_TU_API_KEY_V3";
-const BASE = "https://api.themoviedb.org/3";
-const IMG = "https://image.tmdb.org/t/p/w500";
+const API_KEY="PEGAR_AQUI_TU_API_KEY_V3";
+const BASE="https://api.themoviedb.org/3";
+const IMG="https://image.tmdb.org/t/p/w500";
 
 async function getData(path){
  try{
@@ -71,7 +77,7 @@ async function getData(path){
 function draw(id,items){
  const box=document.getElementById(id);
  if(!items.length){
-  box.innerHTML="<p>No se pudo cargar el catálogo.</p>";
+  box.innerHTML="<p>No se encontraron resultados.</p>";
   return;
  }
  box.innerHTML=items.filter(x=>x.poster_path).map(x=>`
@@ -79,56 +85,77 @@ function draw(id,items){
  <img src="${IMG+x.poster_path}" alt="Póster">
  <h3>${x.title||x.name||"Sin título"}</h3>
  <p>${(x.release_date||x.first_air_date||"").slice(0,4)}</p>
- <button onclick="showDetails(${x.id},'${x.media_type|| (x.title?'movie':'tv')}')">Ver detalles</button>
+ <button onclick="showDetails(${x.id},'${x.media_type||(x.title?'movie':'tv')}')">Ver detalles</button>
  </div>`).join("");
 }
 
 async function load(){
- const [popular,theaters,newmovies,series]=await Promise.all([
-  getData("/trending/movie/week"),
-  getData("/movie/now_playing"),
-  getData("/movie/upcoming"),
-  getData("/tv/popular")
+ const [a,b,c,d]=await Promise.all([
+ getData("/trending/movie/week"),
+ getData("/movie/now_playing"),
+ getData("/movie/upcoming"),
+ getData("/tv/popular")
  ]);
- draw("popular",popular.results);
- draw("theaters",theaters.results);
- draw("newmovies",newmovies.results);
- draw("series",series.results);
+ draw("popular",a.results);
+ draw("theaters",b.results);
+ draw("newmovies",c.results);
+ draw("series",d.results);
 }
 
 async function showDetails(id,type){
  const data=await getData("/"+type+"/"+id);
- document.querySelectorAll("section").forEach(x=>x.style.display="none");
+ document.getElementById("catalog").style.display="none";
  document.getElementById("search").style.display="none";
+ document.getElementById("player").style.display="none";
+
  const box=document.getElementById("details");
  box.style.display="block";
- box.innerHTML=`<button onclick="closeDetails()">← Volver</button>
+ box.innerHTML=`
+ <button onclick="closeDetails()">← Volver</button>
  <h2>${data.title||data.name||""}</h2>
- ${data.poster_path?`<img src="${IMG+data.poster_path}" style="width:130px;float:left;margin-right:15px">`:""}
+ ${data.poster_path?`<img src="${IMG+data.poster_path}">`:""}
  <p>${data.overview||"Sin sinopsis disponible."}</p>
  <p>Fecha: ${data.release_date||data.first_air_date||"No disponible"}</p>
- <p style="clear:both">Información de TMDB. Esta ficha no incluye la reproducción de la película.</p>`;
+ <div style="clear:both"></div>
+ <p>Información y póster proporcionados por TMDB.</p>
+ <button onclick="openPlayer()">▶ Probar reproductor gratuito</button>
+ <p>Este video es una muestra de prueba, no la película seleccionada.</p>
+ `;
+}
+
+function openPlayer(){
+ document.getElementById("details").style.display="none";
+ document.getElementById("player").style.display="block";
+ document.getElementById("video").play().catch(()=>{});
+}
+
+function closePlayer(){
+ document.getElementById("video").pause();
+ document.getElementById("player").style.display="none";
+ document.getElementById("details").style.display="block";
 }
 
 function closeDetails(){
  document.getElementById("details").style.display="none";
+ document.getElementById("catalog").style.display="block";
  document.getElementById("search").style.display="block";
- document.querySelectorAll("section").forEach(x=>x.style.display="block");
 }
 
 document.getElementById("search").addEventListener("input",async e=>{
  const q=e.target.value.trim();
  if(!q){load();return;}
  const data=await getData("/search/multi?query="+encodeURIComponent(q));
- document.querySelectorAll("section").forEach(x=>x.style.display="none");
- let box=document.getElementById("popular");
- box.parentElement.style.display="block";
- box.parentElement.querySelector("h2").textContent="Resultados";
+ document.getElementById("catalog").style.display="block";
+ document.getElementById("details").style.display="none";
  draw("popular",data.results);
+ document.getElementById("theaters").innerHTML="";
+ document.getElementById("newmovies").innerHTML="";
+ document.getElementById("series").innerHTML="";
 });
 
 load();
 </script>
+
 <footer style="padding:20px;text-align:center;color:#aaa;font-size:12px">
 Este producto utiliza la API de TMDB, pero no está respaldado ni certificado por TMDB.
 </footer>
