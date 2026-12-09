@@ -6,81 +6,131 @@
 <title>CineMax TV</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
-header{padding:22px 18px;background:#080808;display:flex;align-items:center;justify-content:space-between}
-.logo{font-size:25px;font-weight:bold;color:#e50914}
-h2{margin:22px 15px 12px}
-input{background:#292929;color:white;border:1px solid #555;border-radius:8px;padding:12px;width:90%;margin:15px 5%}
-.categories{display:flex;gap:9px;overflow:auto;padding:5px 15px}
-button{background:#333;color:white;border:0;border-radius:20px;padding:10px 16px}
-button.active{background:#e50914}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:12px}
-.movie{background:#202020;border-radius:10px;overflow:hidden}
-.poster{height:190px;background:linear-gradient(145deg,#3b1010,#111);display:flex;align-items:center;justify-content:center;font-size:48px}
-.movie h3{font-size:15px;margin:10px}
-.movie p{font-size:12px;color:#bbb;margin:0 10px 10px}
-.movie button{margin:0 10px 12px;background:#e50914;border-radius:6px}
-#player{display:none;padding:15px}
-#player iframe{width:100%;height:220px;border:0}
+body{margin:0;background:#101014;color:white;font-family:Arial}
+header{padding:22px;background:#080808}
+.logo{color:#e50914;font-size:27px;font-weight:bold}
+input{width:92%;margin:16px 4%;padding:14px;border:0;border-radius:8px;background:#292929;color:white;font-size:16px}
+h2{margin:24px 15px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;padding:12px}
+.movie{background:#202027;border-radius:9px;overflow:hidden}
+.movie img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
+.movie h3{font-size:14px;margin:9px}
+.movie p{font-size:12px;color:#bbb;margin:9px}
+.movie button{margin:0 9px 12px;padding:9px;background:#e50914;color:white;border:0;border-radius:5px}
+#details{padding:18px;display:none}
+#details img{width:130px;border-radius:8px;float:left;margin-right:15px}
+#details button{background:#e50914;color:white;padding:10px;border:0;border-radius:6px}
+section{margin-bottom:25px}
 </style>
 </head>
 <body>
-<header><div class="logo">CINEMAX TV</div><span>🎬</span></header>
-<input id="search" placeholder="Buscar películas..." oninput="filterMovies()">
-<h2>Explorar películas</h2>
-<div class="categories">
-<button class="active" onclick="category('Todas',this)">Todas</button>
-<button onclick="category('Acción',this)">Acción</button>
-<button onclick="category('Terror',this)">Terror</button>
-<button onclick="category('Comedia',this)">Comedia</button>
-<button onclick="category('Drama',this)">Drama</button>
+<header><div class="logo">CINEMAX TV 🎬</div></header>
+
+<input id="search" placeholder="Buscar películas y series..." />
+
+<section>
+<h2>🔥 Películas populares</h2>
+<div class="grid" id="popular"></div>
+</section>
+
+<section>
+<h2>🎬 En cartelera</h2>
+<div class="grid" id="theaters"></div>
+</section>
+
+<section>
+<h2>✨ Estrenos recientes</h2>
+<div class="grid" id="newmovies"></div>
+</section>
+
+<section>
+<h2>📺 Series populares</h2>
+<div class="grid" id="series"></div>
+</section>
+
+<div id="details">
+<button onclick="closeDetails()">← Volver</button>
+<div id="detailContent"></div>
 </div>
-<h2>Películas</h2>
-<div class="grid" id="movies"></div>
-<div id="player">
-<h2 id="playing"></h2>
-<p>Para reproducir, necesitás una fuente de video autorizada.</p>
-<button onclick="closePlayer()">Volver</button>
-</div>
+
 <script>
-const films=[
-{name:"Aventura",genre:"Acción",emoji:"⚔️"},
-{name:"Misterio",genre:"Terror",emoji:"👻"},
-{name:"Risas",genre:"Comedia",emoji:"😂"},
-{name:"Historias",genre:"Drama",emoji:"🎭"},
-{name:"El viaje",genre:"Acción",emoji:"🚀"},
-{name:"La noche",genre:"Terror",emoji:"🌙"},
-{name:"Vacaciones",genre:"Comedia",emoji:"🏖️"},
-{name:"El destino",genre:"Drama",emoji:"❤️"}
-];
-let selected="Todas";
-function show(list){
-document.getElementById("movies").innerHTML=list.map((f,i)=>`
-<div class="movie">
-<div class="poster">${f.emoji}</div>
-<h3>${f.name}</h3><p>${f.genre}</p>
-<button onclick="openPlayer('${f.name}')">Ver película</button>
-</div>`).join("");
+const API_KEY = "PEGAR_AQUI_TU_API_KEY_V3";
+const BASE = "https://api.themoviedb.org/3";
+const IMG = "https://image.tmdb.org/t/p/w500";
+
+async function getData(path){
+ try{
+  const r=await fetch(BASE+path+
+   (path.includes("?")?"&":"?")+
+   "api_key="+API_KEY+"&language=es-AR&region=AR");
+  if(!r.ok) throw new Error("Error");
+  return await r.json();
+ }catch(e){return {results:[]};}
 }
-function category(c,b){
-selected=c;
-document.querySelectorAll(".categories button").forEach(x=>x.classList.remove("active"));
-b.classList.add("active");filterMovies();
+
+function draw(id,items){
+ const box=document.getElementById(id);
+ if(!items.length){
+  box.innerHTML="<p>No se pudo cargar el catálogo.</p>";
+  return;
+ }
+ box.innerHTML=items.filter(x=>x.poster_path).map(x=>`
+ <div class="movie">
+ <img src="${IMG+x.poster_path}" alt="Póster">
+ <h3>${x.title||x.name||"Sin título"}</h3>
+ <p>${(x.release_date||x.first_air_date||"").slice(0,4)}</p>
+ <button onclick="showDetails(${x.id},'${x.media_type|| (x.title?'movie':'tv')}')">Ver detalles</button>
+ </div>`).join("");
 }
-function filterMovies(){
-let q=document.getElementById("search").value.toLowerCase();
-show(films.filter(f=>(selected==="Todas"||f.genre===selected)&&f.name.toLowerCase().includes(q)));
+
+async function load(){
+ const [popular,theaters,newmovies,series]=await Promise.all([
+  getData("/trending/movie/week"),
+  getData("/movie/now_playing"),
+  getData("/movie/upcoming"),
+  getData("/tv/popular")
+ ]);
+ draw("popular",popular.results);
+ draw("theaters",theaters.results);
+ draw("newmovies",newmovies.results);
+ draw("series",series.results);
 }
-function openPlayer(name){
-document.getElementById("playing").textContent=name;
-document.getElementById("player").style.display="block";
-document.getElementById("movies").style.display="none";
+
+async function showDetails(id,type){
+ const data=await getData("/"+type+"/"+id);
+ document.querySelectorAll("section").forEach(x=>x.style.display="none");
+ document.getElementById("search").style.display="none";
+ const box=document.getElementById("details");
+ box.style.display="block";
+ box.innerHTML=`<button onclick="closeDetails()">← Volver</button>
+ <h2>${data.title||data.name||""}</h2>
+ ${data.poster_path?`<img src="${IMG+data.poster_path}" style="width:130px;float:left;margin-right:15px">`:""}
+ <p>${data.overview||"Sin sinopsis disponible."}</p>
+ <p>Fecha: ${data.release_date||data.first_air_date||"No disponible"}</p>
+ <p style="clear:both">Información de TMDB. Esta ficha no incluye la reproducción de la película.</p>`;
 }
-function closePlayer(){
-document.getElementById("player").style.display="none";
-document.getElementById("movies").style.display="grid";
+
+function closeDetails(){
+ document.getElementById("details").style.display="none";
+ document.getElementById("search").style.display="block";
+ document.querySelectorAll("section").forEach(x=>x.style.display="block");
 }
-show(films);
+
+document.getElementById("search").addEventListener("input",async e=>{
+ const q=e.target.value.trim();
+ if(!q){load();return;}
+ const data=await getData("/search/multi?query="+encodeURIComponent(q));
+ document.querySelectorAll("section").forEach(x=>x.style.display="none");
+ let box=document.getElementById("popular");
+ box.parentElement.style.display="block";
+ box.parentElement.querySelector("h2").textContent="Resultados";
+ draw("popular",data.results);
+});
+
+load();
 </script>
+<footer style="padding:20px;text-align:center;color:#aaa;font-size:12px">
+Este producto utiliza la API de TMDB, pero no está respaldado ni certificado por TMDB.
+</footer>
 </body>
-  </html>
+</html>
