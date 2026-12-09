@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineMax TV</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#080808;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:25px;font-weight:bold;color:#e50914}
+h2{margin:22px 15px 12px}
+input{background:#292929;color:white;border:1px solid #555;border-radius:8px;padding:12px;width:90%;margin:15px 5%}
+.categories{display:flex;gap:9px;overflow:auto;padding:5px 15px}
+button{background:#333;color:white;border:0;border-radius:20px;padding:10px 16px}
+button.active{background:#e50914}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:12px}
+.movie{background:#202020;border-radius:10px;overflow:hidden}
+.poster{height:190px;background:linear-gradient(145deg,#3b1010,#111);display:flex;align-items:center;justify-content:center;font-size:48px}
+.movie h3{font-size:15px;margin:10px}
+.movie p{font-size:12px;color:#bbb;margin:0 10px 10px}
+.movie button{margin:0 10px 12px;background:#e50914;border-radius:6px}
+#player{display:none;padding:15px}
+#player iframe{width:100%;height:220px;border:0}
+</style>
+</head>
+<body>
+<header><div class="logo">CINEMAX TV</div><span>🎬</span></header>
+<input id="search" placeholder="Buscar películas..." oninput="filterMovies()">
+<h2>Explorar películas</h2>
+<div class="categories">
+<button class="active" onclick="category('Todas',this)">Todas</button>
+<button onclick="category('Acción',this)">Acción</button>
+<button onclick="category('Terror',this)">Terror</button>
+<button onclick="category('Comedia',this)">Comedia</button>
+<button onclick="category('Drama',this)">Drama</button>
+</div>
+<h2>Películas</h2>
+<div class="grid" id="movies"></div>
+<div id="player">
+<h2 id="playing"></h2>
+<p>Para reproducir, necesitás una fuente de video autorizada.</p>
+<button onclick="closePlayer()">Volver</button>
+</div>
+<script>
+const films=[
+{name:"Aventura",genre:"Acción",emoji:"⚔️"},
+{name:"Misterio",genre:"Terror",emoji:"👻"},
+{name:"Risas",genre:"Comedia",emoji:"😂"},
+{name:"Historias",genre:"Drama",emoji:"🎭"},
+{name:"El viaje",genre:"Acción",emoji:"🚀"},
+{name:"La noche",genre:"Terror",emoji:"🌙"},
+{name:"Vacaciones",genre:"Comedia",emoji:"🏖️"},
+{name:"El destino",genre:"Drama",emoji:"❤️"}
+];
+let selected="Todas";
+function show(list){
+document.getElementById("movies").innerHTML=list.map((f,i)=>`
+<div class="movie">
+<div class="poster">${f.emoji}</div>
+<h3>${f.name}</h3><p>${f.genre}</p>
+<button onclick="openPlayer('${f.name}')">Ver película</button>
+</div>`).join("");
+}
+function category(c,b){
+selected=c;
+document.querySelectorAll(".categories button").forEach(x=>x.classList.remove("active"));
+b.classList.add("active");filterMovies();
+}
+function filterMovies(){
+let q=document.getElementById("search").value.toLowerCase();
+show(films.filter(f=>(selected==="Todas"||f.genre===selected)&&f.name.toLowerCase().includes(q)));
+}
+function openPlayer(name){
+document.getElementById("playing").textContent=name;
+document.getElementById("player").style.display="block";
+document.getElementById("movies").style.display="none";
+}
+function closePlayer(){
+document.getElementById("player").style.display="none";
+document.getElementById("movies").style.display="grid";
+}
+show(films);
+</script>
+</body>
+  </html>
