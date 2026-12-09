@@ -1,4 +1,3 @@
-
 name: Crear APK CineMax TV
 
 on:
@@ -6,6 +5,7 @@ on:
   push:
     paths:
       - 'CineMaxTV_proyecto_GitHub.zip'
+      - 'app/src/main/assets/index.html'
       - '.github/workflows/**'
 
 jobs:
@@ -25,6 +25,10 @@ jobs:
       - name: Extraer proyecto
         run: |
           unzip -q CineMaxTV_proyecto_GitHub.zip -d proyecto
+
+      - name: Copiar diseño nuevo
+        run: |
+          cp app/src/main/assets/index.html proyecto/app/src/main/assets/index.html
 
       - name: Corregir compatibilidad Java y Kotlin
         run: |
